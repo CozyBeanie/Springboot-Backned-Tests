@@ -1,0 +1,2 @@
+ALTER TABLE country_log
+ALTER COLUMN changes TYPE VARCHAR(255);

@@ -1,0 +1,3 @@
+ALTER TABLE Country DROP COLUMN flag;
+
+ALTER TABLE Country ADD COLUMN flag_image_url VARCHAR(255);

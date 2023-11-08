@@ -1,0 +1,27 @@
+package ch.postfinance.ccyp.testbackend.domain;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+@Entity
+@Data
+@Table(name="country")
+public class Country {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name="country_id")
+    private Long id;
+
+    @Column
+    private String name;
+
+    @Column
+    private String capital;
+
+    @Column
+    private String currency;
+
+    @Column(name="flag_image_url")
+    private String flag;
+}
