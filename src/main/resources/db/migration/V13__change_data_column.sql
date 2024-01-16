@@ -1,0 +1,2 @@
+ALTER TABLE chart_data DROP COLUMN data;
+ALTER TABLE chart_data ADD COLUMN data VARCHAR;

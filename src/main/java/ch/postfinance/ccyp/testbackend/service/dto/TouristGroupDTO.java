@@ -6,5 +6,5 @@ import lombok.Data;
 public class TouristGroupDTO {
     private Long id;
     private Long countryId;
-    private int groupSize;
+    private Integer groupSize;
 }

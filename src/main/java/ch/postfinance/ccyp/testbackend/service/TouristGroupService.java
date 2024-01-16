@@ -37,6 +37,10 @@ public class TouristGroupService {
         return touristGroups;
     }
 
+    public List<TouristGroup> findByTimeAfter(LocalDateTime time) {
+        return touristGroupRepository.findByTimeAfter(time);
+    }
+
     private void updateCountryTourists(Long countryId, int tourists) {
         Country country = countryService.getCountryByIdWithLock(countryId);
         int newTouristAmount = country.getTourists() + tourists;
