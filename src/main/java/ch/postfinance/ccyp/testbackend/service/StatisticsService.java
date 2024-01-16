@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -31,7 +32,7 @@ public class StatisticsService {
         this.chartDataMapper = chartDataMapper;
     }
 
-    @Scheduled(cron="0 30 15 * * *")
+    @Scheduled(cron="0 29 16 * * 1-5")
     public void prepareMostPopularCountries() throws JsonProcessingException {
         LocalDateTime lastMonth = LocalDateTime.now().minusMonths(1);
         List<TouristGroup> touristsLastMonth = touristGroupService.findByTimeAfter(lastMonth);
@@ -44,7 +45,7 @@ public class StatisticsService {
             chartDataList.add(chartData);
         }
         ChartData chartData = new ChartData();
-        chartData.setName("Most Popular Countries ");
+        chartData.setName("Most Popular Countries");
         chartData.setData(objectMapper.writeValueAsString(chartDataList));
         chartData.setTime(LocalDateTime.now());
         chartDataRepository.save(chartData);
@@ -63,7 +64,7 @@ public class StatisticsService {
         double totalTourists = touristCount.values().stream().mapToDouble(Integer::doubleValue).sum();
         Map<String, Double> tourismPercentage = new HashMap<>();
         for(Map.Entry<String, Integer> entry : touristCount.entrySet()) {
-            double percentage = (entry.getValue() / totalTourists) * 100;
+            double percentage = Math.round(((entry.getValue() / totalTourists) * 100) * 100.0) / 100.0;
             tourismPercentage.put(entry.getKey(), percentage);
         }
         return tourismPercentage;
