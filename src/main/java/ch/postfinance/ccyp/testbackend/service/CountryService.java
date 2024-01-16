@@ -4,6 +4,10 @@ import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
 import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,6 +17,9 @@ import java.util.stream.Collectors;
 public class CountryService {
     private final CountryRepository countryRepository;
     private final CountryMapper countryMapper;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public CountryService(CountryRepository countryRepository, CountryMapper countryMapper) {
         this.countryRepository = countryRepository;
@@ -45,5 +52,17 @@ public class CountryService {
     }
     public void delete(Long id) {
         countryRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void updateTourists(Long countryId, int tourists) {
+        Country country = getCountryByIdWithLock(countryId);
+        country.setTourists(tourists);
+        countryRepository.save(country);
+    }
+
+    @Transactional
+    public Country getCountryByIdWithLock(Long id) {
+        return entityManager.find(Country.class, id, LockModeType.PESSIMISTIC_WRITE);
     }
 }

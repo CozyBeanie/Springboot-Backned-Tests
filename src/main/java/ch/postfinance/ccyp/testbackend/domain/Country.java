@@ -24,4 +24,6 @@ public class Country {
 
     @Column(name="flag_image_url")
     private String flag;
+
+    private Integer tourists;
 }
