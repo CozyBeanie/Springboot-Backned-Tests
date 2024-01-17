@@ -6,9 +6,6 @@ import lombok.Data;
 public class PopularCountriesDataDTO {
 
     private Long id;
-    private String name;
-    private String chartData;
-    private Integer totalTourists;
     private String touristsByCountry;
 
 }

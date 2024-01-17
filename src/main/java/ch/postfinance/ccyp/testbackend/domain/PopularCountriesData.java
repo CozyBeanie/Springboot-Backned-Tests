@@ -13,14 +13,7 @@ public class PopularCountriesData {
     @Column(name="chart_data_id")
     private Long id;
 
-    private String name;
-
-    @Column(columnDefinition = "TEXT")
-    private String chartData;
-
     private LocalDateTime time;
-
-    private Integer totalTourists;
 
     @Column(columnDefinition = "TEXT")
     private String touristsByCountry;
