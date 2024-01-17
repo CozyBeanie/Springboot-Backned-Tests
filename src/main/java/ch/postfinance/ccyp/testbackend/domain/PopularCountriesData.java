@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Data
-public class ChartData {
+@Table(name="popular_countries")
+public class PopularCountriesData {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="chart_data_id")
@@ -14,7 +15,13 @@ public class ChartData {
 
     private String name;
 
-    private String data;
+    @Column(columnDefinition = "TEXT")
+    private String chartData;
 
     private LocalDateTime time;
+
+    private Integer totalTourists;
+
+    @Column(columnDefinition = "TEXT")
+    private String touristsByCountry;
 }
