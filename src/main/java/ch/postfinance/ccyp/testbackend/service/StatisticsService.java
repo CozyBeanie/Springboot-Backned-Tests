@@ -37,7 +37,7 @@ public class StatisticsService {
         return popularCountriesDataMapper.toDto(popularCountriesData);
     }
 
-    @Scheduled(cron = "0 52 14 * * 1-5")
+    @Scheduled(cron = "0 40 15 * * 1-5")
     public void prepareMostPopularCountriesData() throws JsonProcessingException {
         List<TouristGroup> tourists = touristGroupService.findByTimeAfter(LocalDateTime.now().minusMonths(1));
         int totalTourists = calculateTotalTourists(tourists);
@@ -55,28 +55,62 @@ public class StatisticsService {
     }
 
     private List<Map<String, Object>> createChartData(List<TouristGroup> tourists, int totalTourists) {
-        return tourists.stream()
-                .collect(Collectors.groupingBy(TouristGroup::getCountryId, Collectors.summingInt(TouristGroup::getGroupSize)))
-                .entrySet().stream()
+        Map<String, Integer> countryTouristsMap = tourists.stream()
+                .collect(Collectors.groupingBy(
+                        touristGroup -> String.valueOf(touristGroup.getCountryId()),
+                        Collectors.summingInt(TouristGroup::getGroupSize)
+                ));
+
+        List<Map<String, Object>> chartData = countryTouristsMap.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+                .limit(10)
                 .map(entry -> {
                     Map<String, Object> data = new HashMap<>();
-                    data.put("name", countryService.getCountryByIdWithLock(entry.getKey()).getName());
+                    data.put("name", getNameByKey(entry.getKey()));
                     data.put("value", Math.round((double) entry.getValue() / totalTourists * 10000.0) / 100.0);
                     return data;
-                }).toList();
+                })
+                .collect(Collectors.toList());
+
+        return addRestCountries(chartData);
+    }
+
+    private List<Map<String, Object>> addRestCountries(List<Map<String, Object>> chartData) {
+        double topChartDataPercentage = chartData.stream()
+                .mapToDouble(entry -> (double) entry.get("value"))
+                .sum();
+        double missingPercentage = 100.00 - topChartDataPercentage;
+
+        Map<String, Object> restData = new HashMap<>();
+        restData.put("name", "Rest");
+        restData.put("value", Math.round(missingPercentage * 100.0) / 100.0);
+        chartData.add(restData);
+        return chartData;
     }
 
     private List<Map<String, Object>> createTouristsByCountry(List<TouristGroup> tourists) {
-        return tourists.stream()
-                .collect(Collectors.groupingBy(TouristGroup::getCountryId, Collectors.summingInt(TouristGroup::getGroupSize)))
-                .entrySet().stream()
+        Map<String, Integer> countryTouristsMap = tourists.stream()
+                .collect(Collectors.groupingBy(
+                        touristGroup -> String.valueOf(touristGroup.getCountryId()),
+                        Collectors.summingInt(TouristGroup::getGroupSize)
+                ));
+
+        return countryTouristsMap.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+                .limit(10)
                 .map(entry -> {
                     Map<String, Object> data = new HashMap<>();
-                    data.put("country", countryService.getCountryByIdWithLock(entry.getKey()).getName());
+                    data.put("country", getNameByKey(entry.getKey()));
                     data.put("tourists", entry.getValue());
                     return data;
-                }).toList();
+                })
+                .collect(Collectors.toList());
     }
+
+    private String getNameByKey(String key) {
+        return "rest".equals(key) ? key : countryService.getCountryByIdWithLock(Long.parseLong(key)).getName();
+    }
+
 
     private void savePopularCountriesData(List<Map<String, Object>> chartData, int totalTourists, List<Map<String, Object>> touristsByCountry) throws JsonProcessingException {
         PopularCountriesData popularCountriesData = new PopularCountriesData();
