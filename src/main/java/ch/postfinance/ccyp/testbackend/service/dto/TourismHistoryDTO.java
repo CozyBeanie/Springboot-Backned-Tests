@@ -1,0 +1,8 @@
+package ch.postfinance.ccyp.testbackend.service.dto;
+
+import lombok.Data;
+
+@Data
+public class TourismHistoryDTO {
+    String tourismHistory;
+}
