@@ -2,9 +2,12 @@ package ch.postfinance.ccyp.testbackend.service.dto;
 
 import lombok.Data;
 
+import java.time.LocalDate;
+
 @Data
-public class TouristGroupDTO {
+public class TourismTrendDTO {
     private Long id;
     private Long countryId;
-    private Integer groupSize;
+    private String countryTourismTrend;
+
 }

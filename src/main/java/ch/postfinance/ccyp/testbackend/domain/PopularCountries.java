@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 @Entity
 @Data
 @Table(name="popular_countries")
-public class PopularCountriesData {
+public class PopularCountries {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="chart_data_id")
