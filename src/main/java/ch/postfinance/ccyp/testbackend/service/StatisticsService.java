@@ -54,24 +54,17 @@ public class StatisticsService {
         return popularCountriesMapper.toDto(popularCountries);
     }
 
-    public TourismTrendDTO getTourismTrendByCountryId(Long countryId) {
-        TourismTrend tourismTrend = tourismTrendRepository.findTourismTrendByCountryId(countryId).orElseThrow();
-        return tourismTrendMapper.toDto(tourismTrend);
+    public Optional<TourismTrendDTO> getTourismTrendByCountryId(Long countryId) {
+        Optional<TourismTrend> tourismTrendOptional = tourismTrendRepository.findTourismTrendByCountryId(countryId);
+        return tourismTrendOptional.map(tourismTrendMapper::toDto);
     }
 
-    @Scheduled(cron = "0 05 16 * * 1-5")
+    @Scheduled(cron = "0 45 14 * * 1-5")
     public void saveAllTourismToday() throws JsonProcessingException {
         List<Country> allCountries = countryRepository.findAll();
         for (Country country : allCountries) {
             saveCountryTourismToday(country);
         }
-    }
-
-    private void saveCountryTourismToday(Country country) throws JsonProcessingException {
-        TourismTrend tourismTrend = getTourismTrend(country.getId());
-        tourismTrend.setCountryId(country.getId());
-        addSeriesToTourismTrend(tourismTrend, country);
-        tourismTrendRepository.save(tourismTrend);
     }
 
     @Scheduled(cron = "0 10 13 * * 1-5")
@@ -81,7 +74,15 @@ public class StatisticsService {
         savePopularCountriesData(touristsByCountry);
     }
 
-    private void addSeriesToTourismTrend(TourismTrend tourismTrend, Country country) throws JsonProcessingException {
+    private void saveCountryTourismToday(Country country) throws JsonProcessingException {
+        TourismTrend tourismTrend = getTourismTrend(country.getId());
+        tourismTrend.setCountryId(country.getId());
+        addTodaysTouristsToTourismTrend(tourismTrend, country);
+        addTourismPrediction(tourismTrend);
+        tourismTrendRepository.save(tourismTrend);
+    }
+
+    private void addTodaysTouristsToTourismTrend(TourismTrend tourismTrend, Country country) throws JsonProcessingException {
         JsonNode rootNode = objectMapper.readTree(tourismTrend.getCountryTourismTrend());
         ArrayNode seriesArray = (ArrayNode) (rootNode.get(0)).get("series");
         ObjectNode newSeries = objectMapper.createObjectNode();
@@ -98,7 +99,7 @@ public class StatisticsService {
         } else {
             TourismTrend newTourismTrend = new TourismTrend();
             newTourismTrend.setCountryId(countryId);
-            newTourismTrend.setCountryTourismTrend("[{\"name\":\"Tourismusverlauf\",\"series\":[]}]");
+            newTourismTrend.setCountryTourismTrend("[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]");
             return newTourismTrend;
         }
     }
@@ -129,7 +130,7 @@ public class StatisticsService {
                 ));
     }
 
-    private List<Map<String, Object>> getTop10Countries (Map<String, Integer> countryTouristsTotal) {
+    private List<Map<String, Object>> getTop10Countries(Map<String, Integer> countryTouristsTotal) {
         return countryTouristsTotal.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
                 .limit(10)
@@ -164,5 +165,56 @@ public class StatisticsService {
         popularCountries.setTime(LocalDateTime.now());
         popularCountries.setTouristsByCountry(objectMapper.writeValueAsString(touristsByCountry));
         popularCountriesRepository.save(popularCountries);
+    }
+
+    private int calculateAverageTourists(ArrayNode seriesArray) {
+        int totalTourists = 0;
+        int daysToConsider = Math.min(seriesArray.size(), 30);
+
+        for (int i = seriesArray.size() - 1; i >= seriesArray.size() - daysToConsider; i--) {
+            JsonNode entry = seriesArray.get(i);
+            int tourists = entry.get("value").asInt();
+            totalTourists += tourists;
+        }
+
+        return totalTourists / daysToConsider;
+    }
+
+    private void addTourismPrediction(TourismTrend tourismTrend) throws JsonProcessingException {
+        clearTourismPrediction(tourismTrend);
+        JsonNode rootNode = objectMapper.readTree(tourismTrend.getCountryTourismTrend());
+        ArrayNode seriesArray = (ArrayNode) rootNode.get(1).get("series");
+        int totalTourists = 0;
+        LocalDate date = LocalDate.now();
+        int averageTouristsPerDay = calculateAverageTourists((ArrayNode) rootNode.get(0).get("series"));
+
+        while (totalTourists <= 100) {
+            int predictedTourists;
+            if (!seriesArray.isEmpty()) {
+                predictedTourists = averageTouristsPerDay + seriesArray.get(seriesArray.size() - 1).get("value").asInt();
+            } else {
+                ArrayNode alternateSeriesArray = (ArrayNode) rootNode.get(0).get("series");
+                predictedTourists = alternateSeriesArray.get(alternateSeriesArray.size() - 1).get("value").asInt();
+            }
+
+            ObjectNode newSeries = objectMapper.createObjectNode();
+            newSeries.put("value", predictedTourists);
+            newSeries.put("name", String.valueOf(date.toString()));
+            seriesArray.add(newSeries);
+            date = date.plusDays(1);
+            totalTourists += predictedTourists;
+        }
+        tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
+    }
+
+    private void clearTourismPrediction(TourismTrend tourismTrend) throws JsonProcessingException {
+        JsonNode rootNode = objectMapper.readTree(tourismTrend.getCountryTourismTrend());
+        for (JsonNode node : rootNode) {
+            if (node.has("name") && "Voraussichtlicher Tourismus".equals(node.get("name").asText())) {
+                ((ObjectNode) node).putArray("series").removeAll();
+                break;
+            }
+        }
+        tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
     }
 }

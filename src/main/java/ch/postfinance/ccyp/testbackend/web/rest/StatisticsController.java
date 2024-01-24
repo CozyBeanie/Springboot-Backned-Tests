@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
+
 @RestController
 @CrossOrigin
 @RequestMapping("/api/statistics")
@@ -26,7 +28,7 @@ public class StatisticsController {
 
     @GetMapping("/tourism_trend/{countryId}")
     public ResponseEntity<TourismTrendDTO> getTourismTrendByCountryId(@PathVariable Long countryId) {
-        TourismTrendDTO tourismTrend = statisticsService.getTourismTrendByCountryId(countryId);
-        return ResponseEntity.ok(tourismTrend);
+        Optional<TourismTrendDTO> tourismTrendOptional = statisticsService.getTourismTrendByCountryId(countryId);
+        return tourismTrendOptional.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }
