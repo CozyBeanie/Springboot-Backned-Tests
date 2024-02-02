@@ -59,7 +59,7 @@ public class StatisticsService {
         return tourismTrendOptional.map(tourismTrendMapper::toDto);
     }
 
-    @Scheduled(cron = "0 45 14 * * 1-5")
+    @Scheduled(cron = "0 47 10 * * 1-5")
     public void saveAllTourismToday() throws JsonProcessingException {
         List<Country> allCountries = countryRepository.findAll();
         for (Country country : allCountries) {
@@ -184,27 +184,46 @@ public class StatisticsService {
         clearTourismPrediction(tourismTrend);
         JsonNode rootNode = objectMapper.readTree(tourismTrend.getCountryTourismTrend());
         ArrayNode seriesArray = (ArrayNode) rootNode.get(1).get("series");
+        ArrayNode alternateSeriesArray = (ArrayNode) rootNode.get(0).get("series");
         int totalTourists = 0;
         LocalDate date = LocalDate.now();
         int averageTouristsPerDay = calculateAverageTourists((ArrayNode) rootNode.get(0).get("series"));
+        int daysUntil100Tourists = getDaysUntil100Tourists(alternateSeriesArray.get(alternateSeriesArray.size() - 1).get("value").asInt(), averageTouristsPerDay);
 
-        while (totalTourists <= 100) {
+        for (int day = 1; day <= daysUntil100Tourists; day++) {
             int predictedTourists;
             if (!seriesArray.isEmpty()) {
                 predictedTourists = averageTouristsPerDay + seriesArray.get(seriesArray.size() - 1).get("value").asInt();
             } else {
-                ArrayNode alternateSeriesArray = (ArrayNode) rootNode.get(0).get("series");
                 predictedTourists = alternateSeriesArray.get(alternateSeriesArray.size() - 1).get("value").asInt();
             }
 
             ObjectNode newSeries = objectMapper.createObjectNode();
             newSeries.put("value", predictedTourists);
-            newSeries.put("name", String.valueOf(date.toString()));
+            newSeries.put("name", date.toString());
             seriesArray.add(newSeries);
             date = date.plusDays(1);
             totalTourists += predictedTourists;
         }
+
+        ObjectNode newSeries = objectMapper.createObjectNode();
+        newSeries.put("value", 100);
+        newSeries.put("name", date.toString());
+        seriesArray.add(newSeries);
+        date = date.plusDays(1);
+
         tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
+        tourismTrend.setDaysUntil100(seriesArray.size() - 1);
+    }
+
+
+
+    private int getDaysUntil100Tourists(int touristsToday, int averageTouristsPerDay) {
+        if (touristsToday >= 100) {
+            return 0;
+        }
+        int remainingTourists = 100 - touristsToday;
+        return(int) Math.ceil((double) remainingTourists / averageTouristsPerDay);
     }
 
     private void clearTourismPrediction(TourismTrend tourismTrend) throws JsonProcessingException {

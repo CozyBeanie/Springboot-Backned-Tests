@@ -9,5 +9,6 @@ public class TourismTrendDTO {
     private Long id;
     private Long countryId;
     private String countryTourismTrend;
+    private String daysUntil100;
 
 }

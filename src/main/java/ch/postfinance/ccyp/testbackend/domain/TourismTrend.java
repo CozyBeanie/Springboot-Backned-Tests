@@ -21,4 +21,6 @@ public class TourismTrend {
     @Column(columnDefinition = "TEXT")
     private String countryTourismTrend;
 
+    @Column(name="days_until_100")
+    private Integer daysUntil100;
 }
