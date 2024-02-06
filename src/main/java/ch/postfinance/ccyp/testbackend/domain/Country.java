@@ -26,4 +26,9 @@ public class Country {
     private String flag;
 
     private Integer tourists;
+
+    private String tourismTrend;
+
+    @Column(name="days_until_100_tourists")
+    private Integer daysUntil100Tourists;
 }

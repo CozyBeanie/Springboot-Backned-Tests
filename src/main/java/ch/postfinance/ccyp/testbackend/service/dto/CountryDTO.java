@@ -9,5 +9,7 @@ public class CountryDTO {
     private String capital;
     private String currency;
     private String flag;
-    private Integer tourists;
+    private String tourismTrend;
+    private Integer daysUntil100Tourists;
+
 }
