@@ -36,9 +36,11 @@ public class StatisticsService {
     private final CountryRepository countryRepository;
     private final TourismTrendMapper tourismTrendMapper;
 
+    private final JsonProcessingService jsonProcessingService;
+
     @Autowired
     public StatisticsService(TourismService tourismService, PopularCountriesRepository popularCountriesRepository, TourismTrendRepository tourismTrendRepository, CountryService countryService, ObjectMapper objectMapper, PopularCountriesMapper popularCountriesMapper,
-                             CountryRepository countryRepository, TourismTrendMapper tourismTrendMapper) {
+                             CountryRepository countryRepository, TourismTrendMapper tourismTrendMapper, JsonProcessingService jsonProcessingService) {
         this.tourismService = tourismService;
         this.popularCountriesRepository = popularCountriesRepository;
         this.tourismTrendRepository = tourismTrendRepository;
@@ -47,6 +49,7 @@ public class StatisticsService {
         this.popularCountriesMapper = popularCountriesMapper;
         this.countryRepository = countryRepository;
         this.tourismTrendMapper = tourismTrendMapper;
+        this.jsonProcessingService = jsonProcessingService;
     }
 
     public PopularCountriesDTO getMostPopularCountries() {
@@ -77,20 +80,11 @@ public class StatisticsService {
     private void saveCountryTourismToday(Country country) throws JsonProcessingException {
         TourismTrend tourismTrend = getTourismTrend(country.getId());
         tourismTrend.setCountryId(country.getId());
-        addTodaysTouristsToTourismTrend(tourismTrend, country);
+        jsonProcessingService.addTodaysTouristsToTourismTrend(tourismTrend, country);
         addTourismPrediction(tourismTrend);
         tourismTrendRepository.save(tourismTrend);
     }
 
-    private void addTodaysTouristsToTourismTrend(TourismTrend tourismTrend, Country country) throws JsonProcessingException {
-        JsonNode rootNode = objectMapper.readTree(tourismTrend.getCountryTourismTrend());
-        ArrayNode seriesArray = (ArrayNode) (rootNode.get(0)).get("series");
-        ObjectNode newSeries = objectMapper.createObjectNode();
-        newSeries.put("value", country.getTourists());
-        newSeries.put("name", String.valueOf(LocalDate.now()));
-        seriesArray.add(newSeries);
-        tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
-    }
 
     private TourismTrend getTourismTrend(Long countryId) {
         Optional<TourismTrend> existingTourismTrend = tourismTrendRepository.findTourismTrendByCountryId(countryId);
@@ -99,7 +93,7 @@ public class StatisticsService {
         } else {
             TourismTrend newTourismTrend = new TourismTrend();
             newTourismTrend.setCountryId(countryId);
-            newTourismTrend.setCountryTourismTrend("[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]");
+            newTourismTrend.setCountryTourismTrend(jsonProcessingService.getEmptyTourismTrend());
             return newTourismTrend;
         }
     }
@@ -163,7 +157,7 @@ public class StatisticsService {
     private void savePopularCountriesData(List<Map<String, Object>> touristsByCountry) throws JsonProcessingException {
         PopularCountries popularCountries = new PopularCountries();
         popularCountries.setTime(LocalDateTime.now());
-        popularCountries.setTouristsByCountry(objectMapper.writeValueAsString(touristsByCountry));
+        popularCountries.setTouristsByCountry(jsonProcessingService.serialize(touristsByCountry));
         popularCountriesRepository.save(popularCountries);
     }
 
@@ -212,7 +206,7 @@ public class StatisticsService {
         seriesArray.add(newSeries);
         date = date.plusDays(1);
 
-        tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
+        tourismTrend.setCountryTourismTrend(jsonProcessingService.serialize(rootNode));
         tourismTrend.setDaysUntil100(seriesArray.size() - 1);
     }
 
@@ -234,6 +228,6 @@ public class StatisticsService {
                 break;
             }
         }
-        tourismTrend.setCountryTourismTrend(objectMapper.writeValueAsString(rootNode));
+        tourismTrend.setCountryTourismTrend(jsonProcessingService.serialize(rootNode));
     }
 }
