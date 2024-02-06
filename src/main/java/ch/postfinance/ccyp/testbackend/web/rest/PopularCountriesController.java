@@ -17,7 +17,7 @@ public class PopularCountriesController {
         this.popularCountriesService = popularCountriesService;
     }
 
-    @GetMapping("/most_popular")
+    @GetMapping()
     public ResponseEntity<PopularCountriesDTO> getMostPopularCountries() {
         PopularCountriesDTO popularCountries = popularCountriesService.getMostPopularCountries();
         return ResponseEntity.ok(popularCountries);

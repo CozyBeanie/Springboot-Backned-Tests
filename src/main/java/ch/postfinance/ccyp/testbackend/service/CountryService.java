@@ -1,6 +1,7 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
+import ch.postfinance.ccyp.testbackend.exception.JsonHandlingException;
 import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
 import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
@@ -13,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +23,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class CountryService {
+    private static final String EMPTY_TOURISM_TREND = "[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]";
     private final CountryRepository countryRepository;
     private final CountryMapper countryMapper;
 
@@ -36,15 +40,15 @@ public class CountryService {
         this.objectMapper = objectMapper;
     }
 
-     @Scheduled(cron = "0 48 14 * * 1-5")
-     public void updateAllTourismTrends() throws JsonProcessingException {
+    @Scheduled(cron = "0 45 17 * * 1-5")
+    public void updateAllTourismTrends() {
         List<Country> allCountries = countryRepository.findAll();
         for (Country country : allCountries) {
             addTourismToday(country);
             updateTourismPrediction(country);
             countryRepository.save(country);
         }
-     }
+    }
 
     public List<CountryDTO> findAll() {
         return countryRepository.findAll().stream().map(countryMapper::toDto).collect(Collectors.toList());
@@ -57,6 +61,9 @@ public class CountryService {
 
     public CountryDTO create(CountryDTO articleDTO) {
         Country country = countryMapper.toEntity(articleDTO);
+        country.setTourists(0);
+        country.setDaysUntil100Tourists(0);
+        country.setTourismTrend(EMPTY_TOURISM_TREND);
         Country savedCountry = countryRepository.save(country);
         return countryMapper.toDto(savedCountry);
     }
@@ -87,7 +94,7 @@ public class CountryService {
     }
 
 
-    private void addTourismToday(Country country) throws JsonProcessingException {
+    private void addTourismToday(Country country)  {
         JsonNode tourismTrend = getTourismTrend(country);
         ArrayNode tourismHistory = (ArrayNode) (tourismTrend.get(0)).get("series");
         ObjectNode tourismHistoryEntry = objectMapper.createObjectNode();
@@ -97,13 +104,16 @@ public class CountryService {
         country.setTourismTrend(serialize(tourismTrend));
     }
 
-    private void updateTourismPrediction(Country country) throws JsonProcessingException {
+    private void updateTourismPrediction(Country country) {
         clearExistingPrediction(country);
         JsonNode tourismTrend = getTourismTrend(country);
         ArrayNode tourismPrediction = (ArrayNode) tourismTrend.get(1).get("series");
         ArrayNode tourismHistory = (ArrayNode) tourismTrend.get(0).get("series");
         LocalDate date = LocalDate.now();
         int averageTouristsPerDay = calculateAverageTourists(tourismHistory);
+        if (averageTouristsPerDay == 0) {
+            return;
+        }
         int daysUntil100Tourists = getDaysUntil100Tourists(country.getTourists(), averageTouristsPerDay);
 
         for (int days = 1; days <= daysUntil100Tourists; days++) {
@@ -148,7 +158,7 @@ public class CountryService {
         return totalTourists / daysToConsider;
     }
 
-    private void clearExistingPrediction(Country country) throws JsonProcessingException {
+    private void clearExistingPrediction(Country country) {
         JsonNode tourismTrend = getTourismTrend(country);
         for (JsonNode tourismTrendEntry : tourismTrend) {
             if (tourismTrendEntry.get("name").asText().equals("Voraussichtlicher Tourismus")) {
@@ -159,11 +169,21 @@ public class CountryService {
         country.setTourismTrend(serialize(tourismTrend));
     }
 
-    private JsonNode getTourismTrend(Country country) throws JsonProcessingException {
-        return objectMapper.readTree(country.getTourismTrend());
+    private JsonNode getTourismTrend(Country country) {
+        try {
+            return objectMapper.readTree(country.getTourismTrend());
+        } catch (JsonProcessingException je) {
+            log.error("Error reading JSON", je);
+            throw new JsonHandlingException(je);
+        }
     }
 
-    private String serialize(Object object) throws JsonProcessingException {
-        return objectMapper.writeValueAsString(object);
+    private String serialize(Object object) {
+        try {
+            return objectMapper.writeValueAsString(object);
+        } catch (JsonProcessingException je) {
+            log.error("Error writing JSON", je);
+            throw new JsonHandlingException(je);
+        }
     }
 }

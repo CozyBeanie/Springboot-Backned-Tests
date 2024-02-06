@@ -2,6 +2,7 @@ package ch.postfinance.ccyp.testbackend.domain;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Data

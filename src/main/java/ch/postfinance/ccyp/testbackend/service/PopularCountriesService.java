@@ -2,13 +2,14 @@ package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.PopularCountries;
 import ch.postfinance.ccyp.testbackend.domain.Tourism;
+import ch.postfinance.ccyp.testbackend.exception.JsonHandlingException;
 import ch.postfinance.ccyp.testbackend.mapper.PopularCountriesMapper;
-import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.repository.PopularCountriesRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.PopularCountriesDTO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class PopularCountriesService {
     private final TourismService tourismService;
     private final PopularCountriesRepository popularCountriesRepository;
@@ -41,7 +43,7 @@ public class PopularCountriesService {
     }
 
     @Scheduled(cron = "0 35 14 * * 1-5")
-    public void prepareMostPopularCountriesData() throws JsonProcessingException {
+    public void prepareMostPopularCountriesData() {
         List<Tourism> tourists = getTourismFromLastMonth();
         List<Map<String, Object>> touristsByCountry = createTouristsByCountry(tourists);
         savePopularCountriesData(touristsByCountry);
@@ -105,10 +107,16 @@ public class PopularCountriesService {
         return "rest".equals(key) ? key : countryService.getCountryByIdWithLock(Long.parseLong(key)).getName();
     }
 
-    private void savePopularCountriesData(List<Map<String, Object>> touristsByCountry) throws JsonProcessingException {
+    private void savePopularCountriesData(List<Map<String, Object>> touristsByCountry) {
         PopularCountries popularCountries = new PopularCountries();
         popularCountries.setTime(LocalDateTime.now());
-        popularCountries.setTouristsByCountry(objectMapper.writeValueAsString(touristsByCountry));
+        try {
+            popularCountries.setTouristsByCountry(objectMapper.writeValueAsString(touristsByCountry));
+        } catch (JsonProcessingException je) {
+            log.error("Error writing JSON", je);
+            throw new JsonHandlingException(je);
+        }
+
         popularCountriesRepository.save(popularCountries);
     }
 }
