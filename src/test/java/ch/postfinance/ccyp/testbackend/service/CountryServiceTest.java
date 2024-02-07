@@ -1,0 +1,80 @@
+package ch.postfinance.ccyp.testbackend.service;
+
+import ch.postfinance.ccyp.testbackend.domain.Country;
+import ch.postfinance.ccyp.testbackend.domain.CountryBuilder;
+import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
+import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
+import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import org.checkerframework.checker.units.qual.C;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.*;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.Optional;
+
+import static ch.postfinance.ccyp.testbackend.domain.CountryBuilder.aCountry;
+import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.*;
+
+@ExtendWith(SpringExtension.class)
+class CountryServiceTest {
+
+    @Mock
+    private CountryRepository countryRepository;
+
+    @Mock
+    private EntityManager entityManager;
+
+    @Spy
+    private CountryMapper countryMapper = Mappers.getMapper(CountryMapper.class);
+
+    @InjectMocks
+    private CountryService service;
+
+    @Captor
+    private ArgumentCaptor<Country> countryArgumentCaptor;
+
+    @Test
+    void testFindingCountryByIdGetsFromRepositoryAndMappsToDto() {
+        // arrange
+        long countryId = 1L;
+        var se = aCountry().withName("Sweden").withCapital("Stockholm").withId(countryId).build();
+
+        // act
+        when(countryRepository.findById(countryId)).thenAnswer(answer -> Optional.of(se));
+        CountryDTO swedenDto = service.findById(1L);
+
+        // assert
+        assertThat(swedenDto.getName()).isEqualTo("Sweden");
+        verify(countryRepository).findById(countryId);
+        verify(countryMapper).toDto(se);
+        verifyNoMoreInteractions(countryRepository, countryMapper);
+    }
+
+
+    @Test
+    void savingTouristsOnACountrySavedUpdatedAmount() {
+        // arrange
+        long countryId = 23L;
+        int initialTouristsAmount = 100;
+        int newTouristAmount = 234;
+        var se = aCountry().withName("Sweden").withTourists(initialTouristsAmount).withId(countryId).build();
+        service.setEntityManager(entityManager);
+
+        // act
+        when(countryRepository.save(countryArgumentCaptor.capture())).thenAnswer(answer -> answer.getArgument(0));
+        when(entityManager.find(Country.class, countryId, LockModeType.PESSIMISTIC_WRITE)).thenReturn(se);
+        service.updateTourists(countryId, newTouristAmount);
+
+        // assert
+        Country capturedCountry = countryArgumentCaptor.getValue();
+        assertThat(capturedCountry.getTourists()).isEqualTo(newTouristAmount);
+
+    }
+
+
+}

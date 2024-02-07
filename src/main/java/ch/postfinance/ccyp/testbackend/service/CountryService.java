@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -18,6 +19,7 @@ public class CountryService {
     private static final String EMPTY_TOURISM_TREND = "[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]";
     private final CountryRepository countryRepository;
     private final CountryMapper countryMapper;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -31,8 +33,8 @@ public class CountryService {
     }
 
     public CountryDTO findById(Long id) {
-        Country country = countryRepository.findById(id).orElseThrow();
-        return countryMapper.toDto(country);
+        Optional<Country> optionalCountry = countryRepository.findById(id);
+        return countryMapper.toDto(optionalCountry.orElse(null));
     }
 
     public CountryDTO create(CountryDTO articleDTO) {
