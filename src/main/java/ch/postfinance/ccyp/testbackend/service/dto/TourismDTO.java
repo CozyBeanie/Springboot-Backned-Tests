@@ -4,8 +4,6 @@ import lombok.Data;
 
 @Data
 public class TourismDTO {
-    private Long id;
     private Long countryId;
     private int touristsAmount;
-
 }

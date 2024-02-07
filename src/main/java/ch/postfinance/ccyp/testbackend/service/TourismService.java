@@ -5,7 +5,6 @@ import ch.postfinance.ccyp.testbackend.domain.Tourism;
 import ch.postfinance.ccyp.testbackend.mapper.TourismMapper;
 import ch.postfinance.ccyp.testbackend.repository.TourismRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.TourismDTO;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -28,7 +27,7 @@ public class TourismService {
         this.countryService = countryService;
     }
 
-    public List<TourismDTO> visitCountries(List<TourismDTO> tourists) throws JsonProcessingException {
+    public List<TourismDTO> visitCountries(List<TourismDTO> tourists) {
         List<TourismDTO> touristGroups = new ArrayList<>();
         for (TourismDTO tourismDTO : tourists) {
             Tourism tourism = tourismMapper.toEntity(tourismDTO);
@@ -46,7 +45,9 @@ public class TourismService {
 
     private void updateCountryTourists(Long countryId, int tourists) {
         Country country = countryService.getCountryByIdWithLock(countryId);
-        int newTouristAmount = country.getTourists() + tourists;
+
+        int existingTouristAmount = country.getTourists() == null ? 0 : country.getTourists();
+        int newTouristAmount = existingTouristAmount + tourists;
         countryService.updateTourists(countryId, newTouristAmount);
     }
 }

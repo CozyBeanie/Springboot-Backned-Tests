@@ -1,0 +1,20 @@
+version: '3.1'
+
+services:
+  countries-db:
+    image: postgres:latest
+    volumes:
+      - countries-db:/data/postgres
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: admin
+      POSTGRES_USER: admin
+      POSTGRES_DB: countries
+      PGDATA: /data/postgres
+    ports:
+      - 5432:5432
+
+
+volumes:
+  countries-db:
+    external: false
