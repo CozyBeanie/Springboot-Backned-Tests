@@ -41,7 +41,7 @@ public class CountryService {
         this.predictionService = predictionService;
     }
 
-    @Scheduled(cron = "0 02 09 * * 1-5")
+    @Scheduled(cron = "0 20 14 * * 1-5")
     public void updateAllTourismTrends() {
         List<Country> allCountries = countryRepository.findAll();
         for (Country country : allCountries) {
@@ -63,7 +63,6 @@ public class CountryService {
     public CountryDTO create(CountryDTO articleDTO) {
         Country country = countryMapper.toEntity(articleDTO);
         country.setTourists(0);
-        country.setDaysUntil100Tourists(0);
         country.setTourismTrend(EMPTY_TOURISM_TREND);
         Country savedCountry = countryRepository.save(country);
         return countryMapper.toDto(savedCountry);

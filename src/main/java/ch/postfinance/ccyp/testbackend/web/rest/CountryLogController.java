@@ -33,8 +33,7 @@ public class CountryLogController {
     }
 
     @PostMapping
-    public ResponseEntity<CountryLogDTO> create(@RequestBody CountryLogDTO countryLogDTO) {
-        CountryLogDTO createdLog = logService.create(countryLogDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdLog);
+    public void create(@RequestBody CountryLogDTO countryLogDTO) {
+
     }
 }
