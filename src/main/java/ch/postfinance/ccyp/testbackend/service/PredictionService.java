@@ -1,6 +1,7 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
+import ch.postfinance.ccyp.testbackend.domain.Tourism;
 import ch.postfinance.ccyp.testbackend.exception.JsonHandlingException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -8,39 +9,51 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class PredictionService {
     private final ObjectMapper objectMapper;
+    private final TourismService tourismService;
 
-    public PredictionService(ObjectMapper objectMapper) {
+    public PredictionService(ObjectMapper objectMapper, TourismService tourismService) {
         this.objectMapper = objectMapper;
+        this.tourismService = tourismService;
     }
 
     public void updateTourismPrediction(Country country) {
         clearExistingPrediction(country);
         JsonNode tourismTrend = getTourismTrend(country);
         ArrayNode tourismPrediction = (ArrayNode) tourismTrend.get(1).get("series");
-        ArrayNode tourismHistory = (ArrayNode) tourismTrend.get(0).get("series");
         LocalDate date = LocalDate.now();
-        int averageTouristsPerDay = calculateAverageTourists(tourismHistory);
-        if (averageTouristsPerDay == 0) {
+        int averageTourists = calculateAverageTourists(country);
+        if (averageTourists == 0) {
             return;
         }
-        int daysUntil100Tourists = getDaysUntil100Tourists(country.getTourists(), averageTouristsPerDay);
+        int daysUntilNoMoreTourists = daysUntilNoMoreTourists(country, averageTourists);
+        int remainingTourists = country.getTourists();
 
-        for (int days = 1; days <= daysUntil100Tourists; days++) {
-            int predictedTourists = calculatePredictedTourists(averageTouristsPerDay, tourismPrediction, country);
+        for (int days = 1; days <= daysUntilNoMoreTourists; days++) {
+            int predictedTourists = calculatePredictedTourists(averageTourists, tourismPrediction, country);
             addTourismPredictionEntry(tourismPrediction, date, predictedTourists);
             date = date.plusDays(1);
         }
-        addTourismPredictionEntry(tourismPrediction, date, 100);
+
+
+        addTourismPredictionEntry(tourismPrediction, date, 0);
         country.setTourismTrend(serialize(tourismTrend));
-        country.setDaysUntil100Tourists(tourismPrediction.size() - 1);
+        country.setDaysUntil100Tourists(daysUntilNoMoreTourists);
+    }
+
+    private int daysUntilNoMoreTourists(Country country, int averageTourists) {
+        return country.getTourists() / averageTourists;
     }
 
     private void clearExistingPrediction(Country country) {
@@ -63,29 +76,21 @@ public class PredictionService {
 
     private int calculatePredictedTourists(int averageTouristsPerDay, ArrayNode tourismPrediction, Country country) {
         if (!tourismPrediction.isEmpty()) {
-            return averageTouristsPerDay + tourismPrediction.get(tourismPrediction.size() - 1).get("value").asInt();
+            return tourismPrediction.get(tourismPrediction.size() - 1).get("value").asInt() - averageTouristsPerDay;
         }
         return country.getTourists();
     }
 
-    private int getDaysUntil100Tourists(int touristsSoFar, int averageTouristsPerDay) {
-        if (touristsSoFar >= 100) {
-            return 0;
-        }
-        int remainingTourists = 100 - touristsSoFar;
-        return (int) Math.ceil((double) remainingTourists / averageTouristsPerDay);
-    }
+    private int calculateAverageTourists(Country country) {
+        List<Tourism> tourismList = tourismService.findByTimeAfter(LocalDateTime.now().minusMonths(1));
+        int totalTourists = tourismList.stream()
+                .filter(tourism -> tourism.getCountryId().equals(country.getId()))
+                .mapToInt(Tourism::getTouristsAmount)
+                .sum();
 
-    private int calculateAverageTourists(ArrayNode tourismHistory) {
-        int totalTourists = 0;
-        int daysToConsider = Math.min(tourismHistory.size(), 30);
-        for (int i = tourismHistory.size() - 1; i >= tourismHistory.size() - daysToConsider; i--) {
-            int tourists = tourismHistory.get(i).get("value").asInt();
-            totalTourists += tourists;
-        }
-        return totalTourists / daysToConsider;
-    }
+        return (int) Math.ceil((double) totalTourists / 30);
 
+    }
 
     private JsonNode getTourismTrend(Country country) {
         try {
