@@ -52,7 +52,7 @@ public class CountryService {
         return countryMapper.toDto(countryRepository.save(country));
     }
 
-    public void updateCountryTourismTrend(Country country) {
+    public void saveCountry(Country country) {
         countryRepository.save(country);
     }
 

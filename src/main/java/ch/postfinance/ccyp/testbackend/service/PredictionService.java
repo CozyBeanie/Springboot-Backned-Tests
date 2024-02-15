@@ -2,43 +2,36 @@ package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.domain.Tourism;
-import ch.postfinance.ccyp.testbackend.exception.JsonHandlingException;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
-@Slf4j
 public class PredictionService {
-    private final ObjectMapper objectMapper;
     private final TourismService tourismService;
+    private final JsonProcessingService jsonProcessingService;
 
-    public PredictionService(ObjectMapper objectMapper, TourismService tourismService) {
-        this.objectMapper = objectMapper;
+
+    public PredictionService(TourismService tourismService, JsonProcessingService jsonProcessingService) {
         this.tourismService = tourismService;
+        this.jsonProcessingService = jsonProcessingService;
     }
 
     public void updateTourismPrediction(Country country) {
-        clearExistingPrediction(country);
-        JsonNode tourismTrend = getTourismTrend(country);
-        ArrayNode tourismPrediction = (ArrayNode) tourismTrend.get(1).get("series");
+        jsonProcessingService.clearTourismTrendSeries(country, "Voraussichtlicher Tourismus");
+        JsonNode tourismTrend = jsonProcessingService.readTree(country.getTourismTrend());
+        ArrayNode tourismPrediction = jsonProcessingService.extractJsonArrayFromTourismTrend(tourismTrend, 1);
         LocalDate date = LocalDate.now();
         int averageTourists = calculateAverageTourists(country);
         if (averageTourists == 0) {
             return;
         }
         int daysUntilNoMoreTourists = daysUntilNoMoreTourists(country, averageTourists);
-        int remainingTourists = country.getTourists();
 
         for (int days = 1; days <= daysUntilNoMoreTourists; days++) {
             int predictedTourists = calculatePredictedTourists(averageTourists, tourismPrediction, country);
@@ -48,7 +41,7 @@ public class PredictionService {
 
 
         addTourismPredictionEntry(tourismPrediction, date, 0);
-        country.setTourismTrend(serialize(tourismTrend));
+        country.setTourismTrend(jsonProcessingService.serialize(tourismTrend));
         country.setDaysUntil100Tourists(daysUntilNoMoreTourists);
     }
 
@@ -56,19 +49,8 @@ public class PredictionService {
         return country.getTourists() / averageTourists;
     }
 
-    private void clearExistingPrediction(Country country) {
-        JsonNode tourismTrend = getTourismTrend(country);
-        for (JsonNode tourismTrendEntry : tourismTrend) {
-            if (tourismTrendEntry.get("name").asText().equals("Voraussichtlicher Tourismus")) {
-                ((ObjectNode) tourismTrendEntry).putArray("series").removeAll();
-                break;
-            }
-        }
-        country.setTourismTrend(serialize(tourismTrend));
-    }
-
     private void addTourismPredictionEntry(ArrayNode tourismPrediction, LocalDate date, int predictedTourists) {
-        ObjectNode tourismPredictionEntry = objectMapper.createObjectNode();
+        ObjectNode tourismPredictionEntry = jsonProcessingService.createJsonObject();
         tourismPredictionEntry.put("value", predictedTourists);
         tourismPredictionEntry.put("name", date.toString());
         tourismPrediction.add(tourismPredictionEntry);
@@ -90,23 +72,5 @@ public class PredictionService {
 
         return (int) Math.ceil((double) totalTourists / 30);
 
-    }
-
-    private JsonNode getTourismTrend(Country country) {
-        try {
-            return objectMapper.readTree(country.getTourismTrend());
-        } catch (JsonProcessingException je) {
-            log.error("Error reading JSON", je);
-            throw new JsonHandlingException(je);
-        }
-    }
-
-    private String serialize(Object object) {
-        try {
-            return objectMapper.writeValueAsString(object);
-        } catch (JsonProcessingException je) {
-            log.error("Error writing JSON", je);
-            throw new JsonHandlingException(je);
-        }
     }
 }
