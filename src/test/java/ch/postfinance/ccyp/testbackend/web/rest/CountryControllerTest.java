@@ -43,7 +43,7 @@ class CountryControllerTest {
 
     @Test
     void getAllSucceedsWithListOfCountries() throws Exception {
-        // arrange
+        // given
         CountryDTO sweden = aCountryDTO().withId(1L).withName("Sweden").build();
         CountryDTO norway = aCountryDTO().withId(2L).withName("Norway").build();
 
@@ -51,39 +51,47 @@ class CountryControllerTest {
         given(countryService.findAll()).willReturn(List.of(sweden, norway));
         willDoNothing().given(countryService).delete(anyLong());
 
-        // act
+        // when
         mvc.perform(get("/api/country"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name", is(sweden.getName())))
                 .andExpect(jsonPath("$[1].name", is(norway.getName())));
 
-        verify(countryService).findAll(); // countryService.findAll() is called exactly once
-        verify(countryService, only()).findAll(); // countryService.findAll() is the only method called
-        verifyNoMoreInteractions(countryService); // there are no more interactions on the mock we haven't verified above
+        // then
+        then(countryService).should().findAll(); // countryService.findAll() is called exactly once
+        then(countryService).should(only()).findAll(); // countryService.findAll() is the only method called
+        then(countryService).shouldHaveNoMoreInteractions(); // there are no more interactions on the mock we haven't verified above
     }
 
     @Test
     void gettingAnExistingCountrySucceeds() throws Exception {
+        // given
         long countryId = 1L;
         CountryDTO sweden = aCountryDTO().withId(countryId).withName("Sweden").build();
         given(countryService.findById(countryId)).willReturn(sweden);
 
+        // when
         mvc.perform(get("/api/country/{id}", countryId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is(sweden.getName())));
 
+        // then
         // countryService.findById(..) with the given countryId was called at least once
-        verify(countryService, atLeastOnce()).findById(countryId);
+        then(countryService).should(atLeastOnce()).findById(countryId);
     }
 
     @Test
     void gettingAnNotExistingCountryGivesNotFoundResponse() throws Exception {
+        // given
         given(countryService.findById(anyLong())).willReturn(null);
+
+        // when
         mvc.perform(get("/api/country/{id}", 42))
                 .andExpect(status().is(404));
 
+        // then
         // countryService.findById(..) was called exactly once with an arbitrary value for "id"
-        verify(countryService).findById(anyLong());
+        then(countryService).should().findById(anyLong());
     }
 
 }
