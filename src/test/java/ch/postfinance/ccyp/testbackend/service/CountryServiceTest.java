@@ -23,6 +23,13 @@ import static org.assertj.core.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 class CountryServiceTest {
 
+    // This test uses plain old Mockito for mocking. Therefore, the syntax for mocking is
+    // when(mock.method()).thenReturn(...);
+    // when(mock.method()).thenAnswer(...);
+    // when(mock.method()).thenThrow(...);
+    // doNothing().when(mock).voidMethod(...);
+
+
     @Mock
     private CountryRepository countryRepository;
 
@@ -46,6 +53,7 @@ class CountryServiceTest {
 
         // act
         when(countryRepository.findById(countryId)).thenAnswer(answer -> Optional.of(se));
+        doNothing().when(countryRepository).delete(any());
         CountryDTO swedenDto = service.findById(1L);
 
         // assert

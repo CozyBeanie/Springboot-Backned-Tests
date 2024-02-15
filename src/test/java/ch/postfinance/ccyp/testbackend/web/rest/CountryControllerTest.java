@@ -1,18 +1,7 @@
 package ch.postfinance.ccyp.testbackend.web.rest;
 
-import static ch.postfinance.ccyp.testbackend.domain.CountryBuilder.aCountry;
-import static ch.postfinance.ccyp.testbackend.service.dto.CountryDTOBuilder.aCountryDTO;
-import static org.mockito.BDDMockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-import static org.hamcrest.CoreMatchers.is;
-
-import ch.postfinance.ccyp.testbackend.domain.Country;
-import ch.postfinance.ccyp.testbackend.domain.CountryBuilder;
 import ch.postfinance.ccyp.testbackend.service.CountryService;
 import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
-import ch.postfinance.ccyp.testbackend.service.dto.CountryDTOBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,14 +10,25 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
-import java.util.NoSuchElementException;
+
+import static ch.postfinance.ccyp.testbackend.service.dto.CountryDTOBuilder.aCountryDTO;
+import static org.hamcrest.CoreMatchers.is;
+import static org.mockito.BDDMockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(SpringExtension.class)
 @WebMvcTest(CountryController.class)
 class CountryControllerTest {
+
+    // This test uses BDDMockito for mocking. Therefore, the syntax for mocking is
+    // given(mock.method()).willReturn(...);
+    // given(mock.method()).willAnswer(...);
+    // given(mock.method()).willThrow(...);
+    // willDoNothing().given(mock).voidMethod(...);
 
     @Autowired
     private MockMvc mvc;
@@ -46,8 +46,10 @@ class CountryControllerTest {
         // arrange
         CountryDTO sweden = aCountryDTO().withId(1L).withName("Sweden").build();
         CountryDTO norway = aCountryDTO().withId(2L).withName("Norway").build();
-        given(countryService.findAll()).willReturn(List.of(sweden, norway));
 
+        // Stubbing (defining the behavior) of the mock
+        given(countryService.findAll()).willReturn(List.of(sweden, norway));
+        willDoNothing().given(countryService).delete(anyLong());
 
         // act
         mvc.perform(get("/api/country"))
@@ -55,7 +57,9 @@ class CountryControllerTest {
                 .andExpect(jsonPath("$[0].name", is(sweden.getName())))
                 .andExpect(jsonPath("$[1].name", is(norway.getName())));
 
-        verify(countryService).findAll();
+        verify(countryService).findAll(); // countryService.findAll() is called exactly once
+        verify(countryService, only()).findAll(); // countryService.findAll() is the only method called
+        verifyNoMoreInteractions(countryService); // there are no more interactions on the mock we haven't verified above
     }
 
     @Test
@@ -68,7 +72,8 @@ class CountryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is(sweden.getName())));
 
-        verify(countryService).findById(countryId);
+        // countryService.findById(..) with the given countryId was called at least once
+        verify(countryService, atLeastOnce()).findById(countryId);
     }
 
     @Test
@@ -77,6 +82,7 @@ class CountryControllerTest {
         mvc.perform(get("/api/country/{id}", 42))
                 .andExpect(status().is(404));
 
+        // countryService.findById(..) was called exactly once with an arbitrary value for "id"
         verify(countryService).findById(anyLong());
     }
 
