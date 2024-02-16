@@ -37,6 +37,10 @@ public class JsonProcessingService {
         return (ArrayNode) (tourismTrend.get(index)).get("series");
     }
 
+    public JsonNode readLastValueFromJsonArray(ArrayNode jsonArray) {
+        return jsonArray.get(jsonArray.size() - 1).get("value");
+    }
+
 
     public void clearTourismTrendSeries(Country country, String seriesName) {
         JsonNode tourismTrend = parseJsonTreeFromString(country.getTourismTrend());

@@ -27,7 +27,7 @@ public class TourismTrendService {
         this.jsonProcessingService = jsonProcessingService;
     }
 
-    @Scheduled(cron = "0 14 16 * * 1-5")
+    @Scheduled(cron = "0 54 11 * * 1-5")
     public void updateCountryTourismTrends() {
         List<Country> allCountries = countryService.findAll().stream().map(countryMapper::toEntity).toList();
         for (Country country : allCountries) {

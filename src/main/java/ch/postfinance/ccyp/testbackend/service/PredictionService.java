@@ -5,10 +5,13 @@ import ch.postfinance.ccyp.testbackend.domain.Tourism;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -56,7 +59,7 @@ public class PredictionService {
 
     private int calculatePredictedTourists(int averageTouristsPerDay, ArrayNode tourismPrediction, Country country) {
         if (!tourismPrediction.isEmpty()) {
-            return tourismPrediction.get(tourismPrediction.size() - 1).get("value").asInt() - averageTouristsPerDay;
+            return jsonProcessingService.readLastValueFromJsonArray(tourismPrediction).asInt() - averageTouristsPerDay;
         }
         return country.getTourists();
     }
@@ -68,7 +71,33 @@ public class PredictionService {
                 .mapToInt(Tourism::getTouristsAmount)
                 .sum();
 
-        return (int) Math.ceil((double) totalTourists / 30);
+        return (int) Math.ceil((double) totalTourists / calculateWeekdaysLastMonth());
+
+    }
+
+    private int calculateWeekdaysLastMonth() {
+//        LocalDate today = LocalDate.now();
+//        LocalDate firstDayOfPreviousMonth = today.minusMonths(1).withDayOfMonth(1);
+//        LocalDate lastDayOfPreviousMonth = today.minusMonths(1).withDayOfMonth(today.minusMonths(1).lengthOfMonth());
+//        int weekdaysCount = 0;
+//        while (!firstDayOfPreviousMonth.isAfter(lastDayOfPreviousMonth)) {
+//            if (firstDayOfPreviousMonth.getDayOfWeek() != DayOfWeek.SATURDAY &&
+//                    firstDayOfPreviousMonth.getDayOfWeek() != DayOfWeek.SUNDAY) {
+//                weekdaysCount++;
+//            }
+//            firstDayOfPreviousMonth = firstDayOfPreviousMonth.plusDays(1);
+//        }
+//        return weekdaysCount;
+        LocalDate today = LocalDate.now().minusMonths(1).withDayOfMonth(1);
+        LocalDate aMonthAgo = LocalDate.now().minusMonths(1).withDayOfMonth(LocalDate.now().minusMonths(1).lengthOfMonth());
+        DayOfWeek weekdayToday = today.getDayOfWeek();
+        DayOfWeek weekdayAMonthAgo = aMonthAgo.getDayOfWeek();
+        long days = ChronoUnit.DAYS.between(today, aMonthAgo);
+        long daysWithoutWeekends = days - 2 * ((days + weekdayToday.getValue()) / 7);
+        return (int) (daysWithoutWeekends + (weekdayToday ==DayOfWeek.SUNDAY ? 1 : 0) + (weekdayAMonthAgo == DayOfWeek.SUNDAY ? 1 : 0));
+
+
+
 
     }
 }
