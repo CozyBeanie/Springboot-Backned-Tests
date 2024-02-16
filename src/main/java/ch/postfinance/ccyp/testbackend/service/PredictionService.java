@@ -24,7 +24,7 @@ public class PredictionService {
 
     public void updateTourismPrediction(Country country) {
         jsonProcessingService.clearTourismTrendSeries(country, "Voraussichtlicher Tourismus");
-        JsonNode tourismTrend = jsonProcessingService.readTree(country.getTourismTrend());
+        JsonNode tourismTrend = jsonProcessingService.parseJsonTreeFromString(country.getTourismTrend());
         ArrayNode tourismPrediction = jsonProcessingService.extractJsonArrayFromTourismTrend(tourismTrend, 1);
         LocalDate date = LocalDate.now();
         int averageTourists = calculateAverageTourists(country);
@@ -39,7 +39,6 @@ public class PredictionService {
             date = date.plusDays(1);
         }
 
-
         addTourismPredictionEntry(tourismPrediction, date, 0);
         country.setTourismTrend(jsonProcessingService.serialize(tourismTrend));
         country.setDaysUntil100Tourists(daysUntilNoMoreTourists);
@@ -51,8 +50,7 @@ public class PredictionService {
 
     private void addTourismPredictionEntry(ArrayNode tourismPrediction, LocalDate date, int predictedTourists) {
         ObjectNode tourismPredictionEntry = jsonProcessingService.createJsonObject();
-        tourismPredictionEntry.put("value", predictedTourists);
-        tourismPredictionEntry.put("name", date.toString());
+        jsonProcessingService.addEntryToJsonObject(tourismPredictionEntry, predictedTourists, date.toString());
         tourismPrediction.add(tourismPredictionEntry);
     }
 

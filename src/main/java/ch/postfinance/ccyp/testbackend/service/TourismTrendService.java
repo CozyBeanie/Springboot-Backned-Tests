@@ -27,7 +27,7 @@ public class TourismTrendService {
         this.jsonProcessingService = jsonProcessingService;
     }
 
-    @Scheduled(cron = "0 02 15 * * 1-5")
+    @Scheduled(cron = "0 14 16 * * 1-5")
     public void updateCountryTourismTrends() {
         List<Country> allCountries = countryService.findAll().stream().map(countryMapper::toEntity).toList();
         for (Country country : allCountries) {
@@ -36,7 +36,7 @@ public class TourismTrendService {
         }
     }
 
-    @Scheduled(cron = "0 32 08 * * *")
+    @Scheduled(cron = "0 32 08 1 * *")
     public void clearCountryTourismHistory() {
         List<Country> allCountries = countryService.findAll().stream().map(countryMapper::toEntity).toList();
         for (Country country : allCountries) {
@@ -46,11 +46,10 @@ public class TourismTrendService {
     }
 
     public void updateTourismTrend(Country country) {
-        JsonNode tourismTrend = jsonProcessingService.readTree(country.getTourismTrend());
+        JsonNode tourismTrend = jsonProcessingService.parseJsonTreeFromString(country.getTourismTrend());
         ArrayNode tourismHistory = jsonProcessingService.extractJsonArrayFromTourismTrend(tourismTrend, 0);
         ObjectNode tourismHistoryEntry = jsonProcessingService.createJsonObject();
-        tourismHistoryEntry.put("value", country.getTourists());
-        tourismHistoryEntry.put("name", String.valueOf(LocalDate.now()));
+        jsonProcessingService.addEntryToJsonObject(tourismHistoryEntry, country.getTourists(), LocalDate.now().toString());
         tourismHistory.add(tourismHistoryEntry);
         country.setTourismTrend(jsonProcessingService.serialize(tourismTrend));
         if (country.getTourists() != 0) {

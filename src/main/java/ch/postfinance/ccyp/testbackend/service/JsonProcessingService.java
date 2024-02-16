@@ -39,7 +39,7 @@ public class JsonProcessingService {
 
 
     public void clearTourismTrendSeries(Country country, String seriesName) {
-        JsonNode tourismTrend = readTree(country.getTourismTrend());
+        JsonNode tourismTrend = parseJsonTreeFromString(country.getTourismTrend());
         for (JsonNode tourismTrendEntry : tourismTrend) {
             if (tourismTrendEntry.get("name").asText().equals(seriesName)) {
                 ((ObjectNode) tourismTrendEntry).putArray("series").removeAll();
@@ -48,15 +48,15 @@ public class JsonProcessingService {
         }
         country.setTourismTrend(serialize(tourismTrend));
     }
-//    public void addEntryToJsonArray(ArrayNode arrayNode, Map<String, String> properties) {
-//        ObjectNode entry = createJsonObject();
-//        properties.forEach(entry::put);
-//        arrayNode.add(entry);
-//    }
 
-    public JsonNode readTree(String string) {
+    public void addEntryToJsonObject(ObjectNode jsonObject, int value, String name) {
+        jsonObject.put("value", value);
+        jsonObject.put("name", name);
+    }
+
+    public JsonNode parseJsonTreeFromString(String jsonString) {
         try {
-            return objectMapper.readTree(string);
+            return objectMapper.readTree(jsonString);
         } catch (JsonProcessingException e) {
             log.error("Error reading JSON", e);
             throw new JsonHandlingException(e);
