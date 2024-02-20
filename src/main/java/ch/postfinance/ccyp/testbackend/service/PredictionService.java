@@ -76,18 +76,6 @@ public class PredictionService {
     }
 
     private int calculateWeekdaysLastMonth() {
-//        LocalDate today = LocalDate.now();
-//        LocalDate firstDayOfPreviousMonth = today.minusMonths(1).withDayOfMonth(1);
-//        LocalDate lastDayOfPreviousMonth = today.minusMonths(1).withDayOfMonth(today.minusMonths(1).lengthOfMonth());
-//        int weekdaysCount = 0;
-//        while (!firstDayOfPreviousMonth.isAfter(lastDayOfPreviousMonth)) {
-//            if (firstDayOfPreviousMonth.getDayOfWeek() != DayOfWeek.SATURDAY &&
-//                    firstDayOfPreviousMonth.getDayOfWeek() != DayOfWeek.SUNDAY) {
-//                weekdaysCount++;
-//            }
-//            firstDayOfPreviousMonth = firstDayOfPreviousMonth.plusDays(1);
-//        }
-//        return weekdaysCount;
         LocalDate today = LocalDate.now().minusMonths(1).withDayOfMonth(1);
         LocalDate aMonthAgo = LocalDate.now().minusMonths(1).withDayOfMonth(LocalDate.now().minusMonths(1).lengthOfMonth());
         DayOfWeek weekdayToday = today.getDayOfWeek();
@@ -95,9 +83,5 @@ public class PredictionService {
         long days = ChronoUnit.DAYS.between(today, aMonthAgo);
         long daysWithoutWeekends = days - 2 * ((days + weekdayToday.getValue()) / 7);
         return (int) (daysWithoutWeekends + (weekdayToday ==DayOfWeek.SUNDAY ? 1 : 0) + (weekdayAMonthAgo == DayOfWeek.SUNDAY ? 1 : 0));
-
-
-
-
     }
 }
