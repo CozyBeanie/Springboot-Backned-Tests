@@ -36,7 +36,7 @@ public class PopularCountriesService {
         return popularCountriesMapper.toDto(popularCountries);
     }
 
-    @Scheduled(cron = "0 32 10 * * 1-5")
+    @Scheduled(cron = "0 55 12 * * 1-5")
     public void prepareMostPopularCountries() {
         List<SingleSeries> singleSeriesList = createSingleSeriesFromTourism(getTourismFromLastMonth());
         savePopularCountriesData(singleSeriesList);

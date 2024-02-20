@@ -30,9 +30,9 @@ public class JsonProcessingService {
     public MultiSeries[] deserializeMultiSeries(String json) {
         try {
             return objectMapper.readValue(json, MultiSeries[].class);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("Error deserializing MultiSeries", e);
+        } catch (JsonProcessingException je) {
+            log.error("Error reading JSON", je);
+            throw new RuntimeException("Error deserializing MultiSeries", je);
         }
     }
-
 }

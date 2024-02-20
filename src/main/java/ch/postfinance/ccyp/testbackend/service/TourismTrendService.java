@@ -4,8 +4,6 @@ import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.domain.MultiSeries;
 import ch.postfinance.ccyp.testbackend.domain.SingleSeries;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -18,16 +16,15 @@ public class TourismTrendService {
     private final PredictionService predictionService;
     private final CountryService countryService;
     private final JsonProcessingService jsonProcessingService;
-    private final ObjectMapper objectMapper;
 
-    public TourismTrendService(PredictionService predictionService, CountryService countryService, JsonProcessingService jsonProcessingService, ObjectMapper objectMapper) {
+
+    public TourismTrendService(PredictionService predictionService, CountryService countryService, JsonProcessingService jsonProcessingService) {
         this.predictionService = predictionService;
         this.countryService = countryService;
         this.jsonProcessingService = jsonProcessingService;
-        this.objectMapper = objectMapper;
     }
 
-    @Scheduled(cron = "0 43 11 * * 1-5")
+    @Scheduled(cron = "0 19 13 * * 1-5")
     public void updateCountryTourismTrends() {
         List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
@@ -36,7 +33,7 @@ public class TourismTrendService {
         }
     }
 
-    @Scheduled(cron = "0 41 11 * * *")
+    @Scheduled(cron = "0 55 12 * * *")
     public void clearCountryTourismHistory() {
         List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
