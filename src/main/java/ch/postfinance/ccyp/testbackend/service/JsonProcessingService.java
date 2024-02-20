@@ -1,6 +1,7 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
+import ch.postfinance.ccyp.testbackend.domain.MultiSeries;
 import ch.postfinance.ccyp.testbackend.exception.JsonHandlingException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -64,6 +65,14 @@ public class JsonProcessingService {
         } catch (JsonProcessingException e) {
             log.error("Error reading JSON", e);
             throw new JsonHandlingException(e);
+        }
+    }
+
+    public MultiSeries[] deserializeMultiSeries(String json) {
+        try {
+            return objectMapper.readValue(json, MultiSeries[].class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Error deserializing MultiSeries", e);
         }
     }
 

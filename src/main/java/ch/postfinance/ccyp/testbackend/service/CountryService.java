@@ -71,4 +71,8 @@ public class CountryService {
     public Country getCountryByIdWithLock(Long id) {
         return entityManager.find(Country.class, id, LockModeType.PESSIMISTIC_WRITE);
     }
+
+    public List<Country> getAllCountries() {
+        return countryRepository.findAll();
+    }
 }
