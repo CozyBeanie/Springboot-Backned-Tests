@@ -27,7 +27,7 @@ public class TourismTrendService {
         this.objectMapper = objectMapper;
     }
 
-    @Scheduled(cron = "0 27 11 * * 1-5")
+    @Scheduled(cron = "0 43 11 * * 1-5")
     public void updateCountryTourismTrends() {
         List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
@@ -36,13 +36,13 @@ public class TourismTrendService {
         }
     }
 
-    @Scheduled(cron = "0 14 11 * * *")
-    public void clearCountryTourismHistory() throws JsonProcessingException {
+    @Scheduled(cron = "0 41 11 * * *")
+    public void clearCountryTourismHistory() {
         List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
             MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
             tourismTrend[0].getSeries().clear();
-            String updatedTourismTrend = objectMapper.writeValueAsString(tourismTrend);
+            String updatedTourismTrend = jsonProcessingService.serialize(tourismTrend);
             country.setTourismTrend(updatedTourismTrend);
             countryService.saveCountry(country);
         }
