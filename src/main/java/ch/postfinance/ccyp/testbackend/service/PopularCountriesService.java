@@ -1,6 +1,7 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.PopularCountries;
+import ch.postfinance.ccyp.testbackend.domain.SingleSeries;
 import ch.postfinance.ccyp.testbackend.domain.Tourism;
 import ch.postfinance.ccyp.testbackend.mapper.PopularCountriesMapper;
 import ch.postfinance.ccyp.testbackend.repository.PopularCountriesRepository;
@@ -35,63 +36,57 @@ public class PopularCountriesService {
         return popularCountriesMapper.toDto(popularCountries);
     }
 
-    @Scheduled(cron = "0 06 16 * * 1-5")
-    public void prepareMostPopularCountriesData() {
-        List<Tourism> tourists = getTourismFromLastMonth();
-        List<Map<String, Object>> touristsByCountry = createTouristsByCountry(tourists);
-        savePopularCountriesData(touristsByCountry);
+    @Scheduled(cron = "0 32 10 * * 1-5")
+    public void prepareMostPopularCountries() {
+        List<SingleSeries> singleSeriesList = createSingleSeriesFromTourism(getTourismFromLastMonth());
+        savePopularCountriesData(singleSeriesList);
     }
 
     private List<Tourism> getTourismFromLastMonth() {
         return tourismService.findByTimeAfter(LocalDateTime.now().minusMonths(1));
     }
 
-    private int calculateTotalTourists(List<Tourism> tourists) {
-        int totalTourists = 0;
-        for (Tourism tourism : tourists) {
-            totalTourists += tourism.getTouristsAmount();
-        }
-        return totalTourists;
+    private List<SingleSeries> createSingleSeriesFromTourism(List<Tourism> tourismList) {
+        Map<String, Integer> countryTourismMap = groupByCountry(tourismList);
+        List<SingleSeries> singleSeriesList = createSingleSeriesList(countryTourismMap);
+        int totalTourists = calculateTotalTourists(tourismList);
+        addRestSeries(singleSeriesList, totalTourists);
+        return singleSeriesList;
     }
 
-    private List<Map<String, Object>> createTouristsByCountry(List<Tourism> tourists) {
-        List<Map<String, Object>> touristsByCountry = groupTouristsByCountry(tourists);
-        addRest(touristsByCountry, calculateTotalTourists(tourists));
-        return touristsByCountry;
-    }
-
-    private List<Map<String, Object>> groupTouristsByCountry(List<Tourism> tourists) {
-        return tourists.stream()
-                .collect(Collectors.groupingBy(
-                        tourism -> countryService.getCountryByIdWithLock(tourism.getCountryId()).getName(),
-                        Collectors.summingInt(Tourism::getTouristsAmount)
-                ))
-                .entrySet().stream()
+    private List<SingleSeries> createSingleSeriesList(Map<String, Integer> countryTourismMap) {
+        return countryTourismMap.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
                 .limit(10)
-                .map(entry -> Map.<String, Object>of("name", entry.getKey(), "value", entry.getValue()))
+                .map(entry -> new SingleSeries(entry.getKey(), entry.getValue()))
                 .collect(Collectors.toList());
     }
 
-
-    private int getTotalTop10Tourists(List<Map<String, Object>> top10Countries) {
-        return top10Countries.stream()
-                .mapToInt(entry -> (int) entry.get("value"))
-                .sum();
+    private int calculateTotalTourists(List<Tourism> tourismList) {
+        return tourismList.stream().mapToInt(Tourism::getTouristsAmount).sum();
     }
 
-    private void addRest(List<Map<String, Object>> touristsByCountry, int totalTourists) {
-        int restTourists = totalTourists - getTotalTop10Tourists(touristsByCountry);
-        Map<String, Object> restEntry = new HashMap<>();
-        restEntry.put("name", "Rest");
-        restEntry.put("value", restTourists);
-        touristsByCountry.add(restEntry);
+    private void addRestSeries(List<SingleSeries> singleSeriesList, int totalTourists) {
+        int totalTop10Tourists = singleSeriesList.stream().mapToInt(SingleSeries::getValue).sum();
+        int restTourists = totalTourists - totalTop10Tourists;
+        if (restTourists > 0) {
+            singleSeriesList.add(new SingleSeries("Rest", restTourists));
+        }
     }
 
-    private void savePopularCountriesData(List<Map<String, Object>> touristsByCountry) {
+    private Map<String, Integer> groupByCountry(List<Tourism> tourismList) {
+        Map<String, Integer> countryTourismMap = new HashMap<>();
+        for (Tourism tourism : tourismList) {
+            String countryName = countryService.getCountryByIdWithLock(tourism.getCountryId()).getName();
+            countryTourismMap.put(countryName, countryTourismMap.getOrDefault(countryName, 0) + tourism.getTouristsAmount());
+        }
+        return countryTourismMap;
+    }
+
+    private void savePopularCountriesData(List<SingleSeries> singleSeriesList) {
         PopularCountries popularCountries = new PopularCountries();
         popularCountries.setTime(LocalDateTime.now());
-        popularCountries.setTouristsByCountry(jsonProcessingService.serialize(touristsByCountry));
+        popularCountries.setTouristsByCountry(jsonProcessingService.serialize(singleSeriesList));
         popularCountriesRepository.save(popularCountries);
     }
 }
