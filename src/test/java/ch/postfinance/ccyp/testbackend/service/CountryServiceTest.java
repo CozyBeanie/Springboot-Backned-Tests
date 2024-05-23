@@ -1,13 +1,12 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
-import ch.postfinance.ccyp.testbackend.domain.CountryBuilder;
 import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
 import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import org.checkerframework.checker.units.qual.C;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
@@ -17,8 +16,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import java.util.Optional;
 
 import static ch.postfinance.ccyp.testbackend.domain.CountryBuilder.aCountry;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.*;
 
 @ExtendWith(SpringExtension.class)
 class CountryServiceTest {
@@ -44,6 +43,11 @@ class CountryServiceTest {
 
     @Captor
     private ArgumentCaptor<Country> countryArgumentCaptor;
+
+    @BeforeEach
+    void setUp() {
+        service.setEntityManager(entityManager);
+    }
 
     @Test
     void testFindingCountryByIdGetsFromRepositoryAndMappsToDto() {
@@ -71,7 +75,6 @@ class CountryServiceTest {
         int initialTouristsAmount = 100;
         int newTouristAmount = 234;
         var se = aCountry().withName("Sweden").withTourists(initialTouristsAmount).withId(countryId).build();
-        service.setEntityManager(entityManager);
 
         // act
         when(countryRepository.save(countryArgumentCaptor.capture())).thenAnswer(answer -> answer.getArgument(0));
