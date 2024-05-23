@@ -22,4 +22,10 @@ public class PopularCountriesController {
         PopularCountriesDTO popularCountries = popularCountriesService.getMostPopularCountries();
         return ResponseEntity.ok(popularCountries);
     }
+
+    @PutMapping("/update")
+    public void updateStatistics() {
+        popularCountriesService.prepareMostPopularCountriesData();
+    }
+
 }
