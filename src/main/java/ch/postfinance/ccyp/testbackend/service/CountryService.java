@@ -1,4 +1,5 @@
 package ch.postfinance.ccyp.testbackend.service;
+
 import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
 import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
@@ -8,15 +9,22 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+
+import static org.springframework.data.domain.Sort.Order.asc;
+import static org.springframework.data.domain.Sort.Order.desc;
 
 @Service
 @Slf4j
 public class CountryService {
     private static final String EMPTY_TOURISM_TREND = "[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]";
+    public static final String HISTORY_SERIES = "series";
+    public static final String HISTORY_VALUE = "value";
+    public static final String HISTORY_NAME = "name";
     private final CountryRepository countryRepository;
     private final CountryMapper countryMapper;
 
@@ -29,7 +37,8 @@ public class CountryService {
     }
 
     public List<CountryDTO> findAll() {
-        return countryRepository.findAll().stream().map(countryMapper::toDto).collect(Collectors.toList());
+        return countryRepository.findAll(Sort.by(asc(HISTORY_NAME), desc("population")))
+                .stream().map(countryMapper::toDto).toList();
     }
 
     public CountryDTO findById(Long id) {
@@ -47,10 +56,7 @@ public class CountryService {
 
     public CountryDTO update(Long id, CountryDTO countryDTO) {
         Country country = countryRepository.findById(id).orElseThrow();
-        country.setName(countryDTO.getName());
-        country.setCapital(countryDTO.getCapital());
-        country.setCurrency(countryDTO.getCurrency());
-        country.setFlag(countryDTO.getFlag());
+        country = countryMapper.updateEntity(countryDTO, country);
         return countryMapper.toDto(countryRepository.save(country));
     }
 

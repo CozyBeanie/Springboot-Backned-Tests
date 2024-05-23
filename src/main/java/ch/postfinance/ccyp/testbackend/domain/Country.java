@@ -2,7 +2,6 @@ package ch.postfinance.ccyp.testbackend.domain;
 
 import jakarta.persistence.*;
 import lombok.Data;
-import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Data
@@ -22,6 +21,9 @@ public class Country {
 
     @Column
     private String currency;
+
+    @Column
+    private long population;
 
     @Column(name="flag_image_url")
     private String flag;
