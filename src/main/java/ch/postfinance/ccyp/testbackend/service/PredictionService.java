@@ -1,11 +1,9 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
+import ch.postfinance.ccyp.testbackend.domain.SingleSeries;
+import ch.postfinance.ccyp.testbackend.domain.MultiSeries;
 import ch.postfinance.ccyp.testbackend.domain.Tourism;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
@@ -26,9 +24,10 @@ public class PredictionService {
     }
 
     public void updateTourismPrediction(Country country) {
-        jsonProcessingService.clearTourismTrendSeries(country, "Voraussichtlicher Tourismus");
-        JsonNode tourismTrend = jsonProcessingService.parseJsonTreeFromString(country.getTourismTrend());
-        ArrayNode tourismPrediction = jsonProcessingService.extractJsonArrayFromTourismTrend(tourismTrend, 1);
+        clearTourismPrediction(country);
+        MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
+        List<SingleSeries> tourismPrediction = tourismTrend[1].getSeries();
+
         LocalDate date = LocalDate.now();
         int averageTourists = calculateAverageTourists(country);
         if (averageTourists == 0) {
@@ -47,19 +46,24 @@ public class PredictionService {
         country.setDaysUntil100Tourists(daysUntilNoMoreTourists);
     }
 
+    private void clearTourismPrediction(Country country) {
+        MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
+        tourismTrend[1].getSeries().clear();
+        String updatedTourismTrend = jsonProcessingService.serialize(tourismTrend);
+        country.setTourismTrend(updatedTourismTrend);
+    }
+
     private int daysUntilNoMoreTourists(Country country, int averageTourists) {
         return country.getTourists() / averageTourists;
     }
 
-    private void addTourismPredictionEntry(ArrayNode tourismPrediction, LocalDate date, int predictedTourists) {
-        ObjectNode tourismPredictionEntry = jsonProcessingService.createJsonObject();
-        jsonProcessingService.addEntryToJsonObject(tourismPredictionEntry, predictedTourists, date.toString());
-        tourismPrediction.add(tourismPredictionEntry);
+    private void addTourismPredictionEntry(List<SingleSeries> tourismPrediction, LocalDate date, int predictedTourists) {
+        tourismPrediction.add(new SingleSeries(date.toString(), predictedTourists));
     }
 
-    private int calculatePredictedTourists(int averageTouristsPerDay, ArrayNode tourismPrediction, Country country) {
+    private int calculatePredictedTourists(int averageTouristsPerDay, List<SingleSeries> tourismPrediction, Country country) {
         if (!tourismPrediction.isEmpty()) {
-            return jsonProcessingService.readLastValueFromJsonArray(tourismPrediction).asInt() - averageTouristsPerDay;
+            return tourismPrediction.get(tourismPrediction.size() - 1).getValue() - averageTouristsPerDay;
         }
         return country.getTourists();
     }
@@ -72,7 +76,6 @@ public class PredictionService {
                 .sum();
 
         return (int) Math.ceil((double) totalTourists / calculateWeekdaysLastMonth());
-
     }
 
     private int calculateWeekdaysLastMonth() {
@@ -82,6 +85,6 @@ public class PredictionService {
         DayOfWeek weekdayAMonthAgo = aMonthAgo.getDayOfWeek();
         long days = ChronoUnit.DAYS.between(today, aMonthAgo);
         long daysWithoutWeekends = days - 2 * ((days + weekdayToday.getValue()) / 7);
-        return (int) (daysWithoutWeekends + (weekdayToday ==DayOfWeek.SUNDAY ? 1 : 0) + (weekdayAMonthAgo == DayOfWeek.SUNDAY ? 1 : 0));
+        return (int) (daysWithoutWeekends + (weekdayToday == DayOfWeek.SUNDAY ? 1 : 0) + (weekdayAMonthAgo == DayOfWeek.SUNDAY ? 1 : 0));
     }
 }

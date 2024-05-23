@@ -1,10 +1,9 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.Country;
-import ch.postfinance.ccyp.testbackend.mapper.CountryMapper;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import ch.postfinance.ccyp.testbackend.domain.MultiSeries;
+import ch.postfinance.ccyp.testbackend.domain.SingleSeries;
+
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -14,44 +13,45 @@ import java.util.List;
 
 @Service
 public class TourismTrendService {
-
-    private final CountryMapper countryMapper;
     private final PredictionService predictionService;
     private final CountryService countryService;
     private final JsonProcessingService jsonProcessingService;
 
-    public TourismTrendService(CountryMapper countryMapper, PredictionService predictionService, CountryService countryService, JsonProcessingService jsonProcessingService) {
-        this.countryMapper = countryMapper;
+
+    public TourismTrendService(PredictionService predictionService, CountryService countryService, JsonProcessingService jsonProcessingService) {
         this.predictionService = predictionService;
         this.countryService = countryService;
         this.jsonProcessingService = jsonProcessingService;
     }
 
-    @Scheduled(cron = "0 54 11 * * 1-5")
+    @Scheduled(cron = "0 19 13 * * 1-5")
     public void updateCountryTourismTrends() {
-        List<Country> allCountries = countryService.findAll().stream().map(countryMapper::toEntity).toList();
+        List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
             updateTourismTrend(country);
             countryService.saveCountry(country);
         }
     }
 
-    @Scheduled(cron = "0 32 08 1 * *")
+    @Scheduled(cron = "0 55 12 * * *")
     public void clearCountryTourismHistory() {
-        List<Country> allCountries = countryService.findAll().stream().map(countryMapper::toEntity).toList();
+        List<Country> allCountries = countryService.getAllCountries();
         for (Country country : allCountries) {
-            jsonProcessingService.clearTourismTrendSeries(country, "Tourismusverlauf");
+            MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
+            tourismTrend[0].getSeries().clear();
+            String updatedTourismTrend = jsonProcessingService.serialize(tourismTrend);
+            country.setTourismTrend(updatedTourismTrend);
             countryService.saveCountry(country);
         }
     }
 
     public void updateTourismTrend(Country country) {
-        JsonNode tourismTrend = jsonProcessingService.parseJsonTreeFromString(country.getTourismTrend());
-        ArrayNode tourismHistory = jsonProcessingService.extractJsonArrayFromTourismTrend(tourismTrend, 0);
-        ObjectNode tourismHistoryEntry = jsonProcessingService.createJsonObject();
-        jsonProcessingService.addEntryToJsonObject(tourismHistoryEntry, country.getTourists(), LocalDate.now().toString());
-        tourismHistory.add(tourismHistoryEntry);
+        MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
+        List<SingleSeries> tourismHistory = tourismTrend[0].getSeries();
+        SingleSeries entry = new SingleSeries(LocalDate.now().toString(), country.getTourists());
+        tourismHistory.add(entry);
         country.setTourismTrend(jsonProcessingService.serialize(tourismTrend));
+
         if (country.getTourists() != 0) {
             predictionService.updateTourismPrediction(country);
         }
