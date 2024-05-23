@@ -21,7 +21,7 @@ import static org.springframework.data.domain.Sort.Order.desc;
 @Service
 @Slf4j
 public class CountryService {
-    private static final String EMPTY_TOURISM_TREND = "[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]";
+    public static final String EMPTY_TOURISM_TREND = "[{\"name\":\"Tourismusverlauf\",\"series\":[]},{\"name\":\"Voraussichtlicher Tourismus\",\"series\":[]}]";
     public static final String HISTORY_NAME = "name";
     private final CountryRepository countryRepository;
     private final CountryMapper countryMapper;

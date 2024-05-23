@@ -4,6 +4,7 @@ import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.domain.MultiSeries;
 import ch.postfinance.ccyp.testbackend.domain.SingleSeries;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -46,7 +47,8 @@ public class TourismTrendService {
     }
 
     public void updateTourismTrend(Country country) {
-        MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(country.getTourismTrend());
+        String trendJson = StringUtils.defaultIfBlank(country.getTourismTrend(), CountryService.EMPTY_TOURISM_TREND);
+        MultiSeries[] tourismTrend = jsonProcessingService.deserializeMultiSeries(trendJson);
         List<SingleSeries> tourismHistory = tourismTrend[0].getSeries();
         SingleSeries entry = new SingleSeries(LocalDate.now().toString(), country.getTourists());
         tourismHistory.add(entry);

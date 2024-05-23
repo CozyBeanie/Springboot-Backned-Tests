@@ -23,9 +23,4 @@ public class PopularCountriesController {
         return ResponseEntity.ok(popularCountries);
     }
 
-    @PutMapping("/update")
-    public void updateStatistics() {
-        popularCountriesService.prepareMostPopularCountriesData();
-    }
-
 }
