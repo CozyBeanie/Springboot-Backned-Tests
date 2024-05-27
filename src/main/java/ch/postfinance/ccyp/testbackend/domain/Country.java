@@ -25,6 +25,9 @@ public class Country {
     @Column
     private long population;
 
+    @Column
+    private String countryCode;
+
     @Column(name="flag_image_url")
     private String flag;
 
