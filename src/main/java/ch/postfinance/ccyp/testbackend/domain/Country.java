@@ -3,6 +3,8 @@ package ch.postfinance.ccyp.testbackend.domain;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.util.List;
+
 @Entity
 @Data
 @Table(name="country")
@@ -37,4 +39,7 @@ public class Country {
 
     @Column(name="days_until_100_tourists")
     private Integer daysUntil100Tourists;
+
+    @OneToMany(mappedBy = "country")
+    private List<City> cities;
 }

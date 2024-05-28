@@ -14,4 +14,8 @@ public class City {
     private String countryCode;
     private String latitude;
     private String longitude;
+
+    @ManyToOne
+    @JoinColumn(name = "country_id", nullable = false)
+    private Country country;
 }

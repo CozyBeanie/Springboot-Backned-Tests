@@ -1,10 +1,13 @@
 package ch.postfinance.ccyp.testbackend.web.rest;
 
 import ch.postfinance.ccyp.testbackend.service.CityService;
+import ch.postfinance.ccyp.testbackend.service.CountryService;
 import ch.postfinance.ccyp.testbackend.service.dto.CityDTO;
+import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 
 @RestController
@@ -14,10 +17,13 @@ import java.util.List;
 @ResponseBody
 public class CityController {
     private final CityService cityService;
+    private final CountryService countryService;
 
-    @GetMapping("/countrycode/{countryCode}")
-    public List<CityDTO> getAllCitiesForCountry(@PathVariable String countryCode) {
-        return cityService.findAllByCountryCode(countryCode);
+    @GetMapping("/country/{countryId}")
+    public List<CityDTO> getAllCitiesForCountry(@PathVariable Long countryId) {
+        CountryDTO byId = countryService.findById(countryId);
+        if (byId == null) {return Collections.emptyList();}
+        return cityService.findAllByCountryCode(byId.getCountryCode());
     }
 
     @GetMapping("/{geonameId}")
@@ -25,8 +31,8 @@ public class CityController {
         return cityService.getByGeonameId(geonameId);
     }
 
-    @PostMapping()
-    public List<CityDTO> createCities(@RequestBody List<CityDTO> cities) {
-        return cityService.saveOrUpdateAllCities(cities);
+    @PostMapping("/country/{countryId}")
+    public List<CityDTO> createCities(@PathVariable Long countryId, @RequestBody List<CityDTO> cities) {
+        return cityService.saveOrUpdateAllCities(countryId, cities);
     }
 }

@@ -1,8 +1,10 @@
 package ch.postfinance.ccyp.testbackend.service;
 
 import ch.postfinance.ccyp.testbackend.domain.City;
+import ch.postfinance.ccyp.testbackend.domain.Country;
 import ch.postfinance.ccyp.testbackend.mapper.CityMapper;
 import ch.postfinance.ccyp.testbackend.repository.CityRepository;
+import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.CityDTO;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -11,10 +13,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+import static java.util.stream.Collectors.toList;
+
 @Service
 @AllArgsConstructor
+@SuppressWarnings("java:S6204")
 public class CityService {
 
+    private CountryRepository countryRepository;
     private CityRepository cityRepository;
     private CityMapper cityMapper;
 
@@ -29,10 +35,17 @@ public class CityService {
         return cities.stream().map(cityMapper::toDto).toList();
     }
 
-    public List<CityDTO> saveOrUpdateAllCities(List<CityDTO> cities) {
-        List<City> collect = cities.stream().map(cityMapper::toEntity).toList();
+    public List<CityDTO> saveOrUpdateAllCities(Long countryId, List<CityDTO> cityDTOs) {
+        Country country = countryRepository.findById(countryId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        List<City> cityList = cityDTOs.stream()
+                .map(cityMapper::toEntity)
+                .collect(toList());
 
-        List<City> saved = cityRepository.saveAll(collect);
+        cityList.forEach(city -> city.setCountry(country));
+        country.setCities(cityList);
+
+        List<City> saved = cityRepository.saveAll(cityList);
+        countryRepository.save(country);
 
         return saved.stream().map(cityMapper::toDto).toList();
     }
