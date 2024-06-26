@@ -54,7 +54,7 @@ public class TourismTrendService {
         tourismHistory.add(entry);
         country.setTourismTrend(jsonProcessingService.serialize(tourismTrend));
 
-        if (country.getTourists() != 0) {
+        if (country.getTourists() != null && country.getTourists() != 0) {
             predictionService.updateTourismPrediction(country);
         }
     }

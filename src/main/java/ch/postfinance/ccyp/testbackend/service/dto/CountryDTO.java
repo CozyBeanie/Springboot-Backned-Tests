@@ -2,6 +2,8 @@ package ch.postfinance.ccyp.testbackend.service.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class CountryDTO {
     private Long id;
@@ -14,5 +16,7 @@ public class CountryDTO {
     private Integer tourists;
     private String tourismTrend;
     private Integer daysUntil100Tourists;
+
+    private List<CityDTO> cities;
 
 }

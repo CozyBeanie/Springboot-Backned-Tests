@@ -5,6 +5,7 @@ import ch.postfinance.ccyp.testbackend.service.CountryService;
 import ch.postfinance.ccyp.testbackend.service.dto.CityDTO;
 import ch.postfinance.ccyp.testbackend.service.dto.CountryDTO;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -15,6 +16,7 @@ import java.util.List;
 @RequestMapping("/api/city")
 @AllArgsConstructor
 @ResponseBody
+@Slf4j
 public class CityController {
     private final CityService cityService;
     private final CountryService countryService;
@@ -33,6 +35,7 @@ public class CityController {
 
     @PostMapping("/country/{countryId}")
     public List<CityDTO> createCities(@PathVariable Long countryId, @RequestBody List<CityDTO> cities) {
+        log.info("Number of cities: " + cities.size());
         return cityService.saveOrUpdateAllCities(countryId, cities);
     }
 }

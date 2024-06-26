@@ -40,6 +40,6 @@ public class Country {
     @Column(name="days_until_100_tourists")
     private Integer daysUntil100Tourists;
 
-    @OneToMany(mappedBy = "country")
+    @OneToMany(mappedBy = "country", fetch = FetchType.EAGER)
     private List<City> cities;
 }
