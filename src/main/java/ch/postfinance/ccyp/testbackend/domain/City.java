@@ -2,6 +2,7 @@ package ch.postfinance.ccyp.testbackend.domain;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Data
@@ -17,5 +18,6 @@ public class City {
 
     @ManyToOne
     @JoinColumn(name = "country_id", nullable = false)
+    @EqualsAndHashCode.Exclude
     private Country country;
 }

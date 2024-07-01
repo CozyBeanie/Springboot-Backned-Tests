@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toList;
 
@@ -37,15 +39,21 @@ public class CityService {
 
     public List<CityDTO> saveOrUpdateAllCities(Long countryId, List<CityDTO> cityDTOs) {
         Country country = countryRepository.findById(countryId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        List<City> existingCities = country.getCities();
+
         List<City> cityList = cityDTOs.stream()
                 .map(cityMapper::toEntity)
                 .collect(toList());
 
-        cityList.forEach(city -> city.setCountry(country));
-        country.setCities(cityList);
+        List<City> toSave = Stream.concat(existingCities.stream(), cityList.stream())
+                .distinct().collect(toList());
 
-        List<City> saved = cityRepository.saveAll(cityList);
-        countryRepository.save(country);
+        toSave.forEach(city -> city.setCountry(country));
+        country.setCities(toSave);
+
+        List<City> saved = cityRepository.saveAll(toSave);
+//        countryRepository.save(country);
 
         return saved.stream().map(cityMapper::toDto).toList();
     }
