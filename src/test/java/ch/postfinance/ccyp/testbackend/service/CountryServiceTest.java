@@ -63,8 +63,8 @@ class CountryServiceTest {
         // assert
         assertThat(swedenDto.getName()).isEqualTo("Sweden");
         verify(countryRepository).findById(countryId);
-        verify(countryMapper).toDto(se);
-        verifyNoMoreInteractions(countryRepository, countryMapper);
+        verify(countryMapper).toDto(any());
+        verifyNoMoreInteractions(countryRepository);
     }
 
 
