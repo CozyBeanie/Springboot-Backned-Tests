@@ -6,7 +6,6 @@ import ch.postfinance.ccyp.testbackend.repository.CountryRepository;
 import ch.postfinance.ccyp.testbackend.service.dto.CityDTO;
 import ch.postfinance.ccyp.testbackend.service.dto.CityDTOBuilder;
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
-import org.assertj.core.api.Assertions;
 import org.flywaydb.test.annotation.FlywayTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,10 +16,14 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
 
 @ExtendWith(SpringExtension.class)
@@ -47,9 +50,12 @@ class CityControllerIT {
         // act
         HttpEntity<List<CityDTO>> httpEntity = new HttpEntity<>(cities);
         ResponseEntity<List<CityDTO>> response = restTemplate.exchange("/api/city/country/{countryId}", HttpMethod.POST, httpEntity,
-                new ParameterizedTypeReference<List<CityDTO>>() {}, sweden.getId());
+                new ParameterizedTypeReference<List<CityDTO>>() {
+                }, sweden.getId());
 
         // assert
-        Assertions.assertThat(response.getBody()).isEqualTo(cities);
+        verify(countryRepository).save(sweden);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo(cities);
     }
 }
