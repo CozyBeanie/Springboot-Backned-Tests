@@ -12,11 +12,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.*;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
 import static ch.postfinance.ccyp.testbackend.domain.CountryBuilder.aCountry;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(SpringExtension.class)
@@ -84,6 +86,21 @@ class CountryServiceTest {
         // assert
         Country capturedCountry = countryArgumentCaptor.getValue();
         assertThat(capturedCountry.getTourists()).isEqualTo(newTouristAmount);
+
+    }
+
+    @Test
+    void gettingANonExistingCountryThrowsAnException() {
+        // arrange
+        long nonExistingCountryId = 12345L;
+        when(countryRepository.findById(nonExistingCountryId)).thenReturn(Optional.empty());
+
+        // act and assert
+        assertThatThrownBy(
+                () -> service.findById(nonExistingCountryId)
+        ).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining(String.valueOf(nonExistingCountryId));
+
 
     }
 

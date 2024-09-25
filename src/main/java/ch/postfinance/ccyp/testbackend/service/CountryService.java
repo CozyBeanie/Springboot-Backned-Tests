@@ -10,7 +10,9 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +47,7 @@ public class CountryService {
 
     public CountryDTO findById(Long id) {
         Optional<Country> optionalCountry = countryRepository.findById(id);
-        return countryMapper.toDto(optionalCountry.orElse(null));
+        return countryMapper.toDto(optionalCountry.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No country with id %d found.".formatted(id))));
     }
 
     public CountryDTO create(CountryDTO articleDTO) {
