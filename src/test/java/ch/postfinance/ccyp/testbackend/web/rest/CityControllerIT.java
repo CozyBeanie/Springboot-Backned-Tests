@@ -42,7 +42,7 @@ class CityControllerIT {
     @Test
     void createCityOnCountrySucceeds() {
         // arrange
-        Country sweden = CountryBuilder.aCountry().withId(1L).withName("Sweden").build();
+        Country sweden = CountryBuilder.aCountry().withName("Sweden").build();
         countryRepository.save(sweden);
 
         List<CityDTO> cities = List.of(CityDTOBuilder.aCityDTO().withName("Eskilstuna").withCountryCode("SE").withGeonameId(63224L).build());
